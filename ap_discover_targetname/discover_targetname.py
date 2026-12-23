@@ -233,7 +233,7 @@ def assign_frame(
         # one locked or unreadable file must not abort the rest of the run
         logger.warning(f"Rename failed, skipping: {filename}: {e}")
         return RESULT_SKIPPED
-    logger.debug(f"Renamed: {filename} -> {filename_dest}")
+    logger.info(f"Renamed: {filename} -> {filename_dest}")
     return RESULT_RENAMED
 
 
@@ -310,6 +310,28 @@ def _configure_logging(*, debug: bool, quiet: bool, log_file: str | None) -> Non
         tool_logger.addHandler(stderr_handler)
 
 
+def _nonnegative_float(text: str) -> float:
+    """argparse type: a finite number >= 0 (NaN would disable the cutoff)."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
+    if not math.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError(f"must be a finite number >= 0: {text!r}")
+    return value
+
+
+def _positive_int(text: str) -> int:
+    """argparse type: an integer >= 1."""
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not an integer: {text!r}") from None
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be >= 1: {text!r}")
+    return value
+
+
 def main() -> None:
     """Main entry point for the command-line interface."""
     parser = argparse.ArgumentParser(
@@ -326,14 +348,14 @@ def main() -> None:
     )
     parser.add_argument(
         "--max-separation",
-        type=float,
+        type=_nonnegative_float,
         default=config.DEFAULT_MAX_SEPARATION_DEGREES,
         metavar="DEG",
         help="max degrees to nearest reference target",
     )
     parser.add_argument(
         "--max-reference-lights",
-        type=int,
+        type=_positive_int,
         default=None,
         metavar="N",
         help="max reference frames used per target (default: all)",
@@ -357,7 +379,11 @@ def main() -> None:
     if args.log_file:
         args.log_file = str(Path(args.log_file).expanduser().resolve())
 
-    _configure_logging(debug=args.debug, quiet=args.quiet, log_file=args.log_file)
+    try:
+        _configure_logging(debug=args.debug, quiet=args.quiet, log_file=args.log_file)
+    except OSError as e:
+        print(f"Error: cannot open log file {args.log_file}: {e}", file=sys.stderr)
+        sys.exit(EXIT_ERROR)
 
     try:
         counts = discover_targetnames(
