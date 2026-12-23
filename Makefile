@@ -21,8 +21,6 @@ PY_SYS ?= python3
 # Test targets are pulled into make/test.mk for readability.
 -include make/test.mk
 
-$(info venv: $(VENV_DIR))
-
 check: test-format test-lint test-typecheck test-unit test-coverage test-reachability  ## Run full quality gate (default)
 
 .DEFAULT_GOAL := check
