@@ -616,3 +616,56 @@ class TestMain:
         log_text = log_file.read_text(encoding="utf-8")
         assert "Traceback" in log_text
         assert "kaboom" in log_text
+
+
+class TestArgumentValidation:
+    """Invalid numeric options are usage errors, not silent behavior changes."""
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            ["--max-separation", "nan"],
+            ["--max-separation", "inf"],
+            ["--max-separation", "-1"],
+            ["--max-reference-lights", "0"],
+            ["--max-reference-lights", "-3"],
+        ],
+    )
+    @patch.object(discover_targetname, "discover_targetnames")
+    def test_invalid_numeric_option_exits_usage_error(self, mock_discover, args):
+        with patch("sys.argv", ["prog", "src", "ref", *args]):
+            with pytest.raises(SystemExit) as exit_info:
+                discover_targetname.main()
+
+        assert exit_info.value.code == 2
+        mock_discover.assert_not_called()
+
+    @patch.object(discover_targetname, "discover_targetnames")
+    def test_unwritable_log_file_is_one_line_error(
+        self, mock_discover, tmp_path, capsys
+    ):
+        blocker = tmp_path / "file"
+        blocker.write_text("x", encoding="utf-8")
+        argv = ["prog", "src", "ref", "--log-file", str(blocker / "sub" / "t.log")]
+
+        with patch("sys.argv", argv), pytest.raises(SystemExit) as exit_info:
+            discover_targetname.main()
+
+        assert exit_info.value.code == discover_targetname.EXIT_ERROR
+        err = capsys.readouterr().err
+        assert "cannot open log file" in err
+        assert "Traceback" not in err
+        mock_discover.assert_not_called()
+
+    def test_successful_rename_is_logged_at_info(self, tmp_path, caplog):
+        frame = make_frame(tmp_path)
+
+        with caplog.at_level("INFO"):
+            assign_frame(
+                make_datum(frame), REFERENCE, max_separation_degrees=1.0, dryrun=False
+            )
+
+        assert any(
+            r.levelname == "INFO" and r.getMessage().startswith("Renamed:")
+            for r in caplog.records
+        )

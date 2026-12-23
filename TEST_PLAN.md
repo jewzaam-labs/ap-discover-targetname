@@ -126,6 +126,9 @@ Each test starts with one placeholder frame in `RAW/Raptor@f4.5+XSi/DATE_2026-10
 | `test_error_exits_error` | Args `src ref`; mock raises `ValueError` | Exit `EXIT_ERROR` |
 | `test_log_file_resolved_and_written` | Args `src ref --log-file <tmp_path>/logs/tool.log` (directory absent); mock raises `ValueError("boom")` | Log directory created; log file contains `boom`, no traceback; stderr also contains `boom` |
 | `test_unexpected_error_logs_traceback` | Args `src ref --log-file <tmp_path>/tool.log`; mock raises `RuntimeError("kaboom")` | Exit `EXIT_ERROR`; log file contains `Traceback` and `kaboom` |
+| `test_invalid_numeric_option_exits_usage_error` | Args `src ref` plus `--max-separation nan/inf/-1` or `--max-reference-lights 0/-3` | `SystemExit` code 2; discovery never called |
+| `test_unwritable_log_file_is_one_line_error` | `--log-file` under a path whose parent is a regular file | Exit `EXIT_ERROR`; stderr has `cannot open log file`, no traceback; discovery never called |
+| `test_successful_rename_is_logged_at_info` | One frame matching a reference target, real rename | An INFO record starting `Renamed:` |
 
 ### Integration Tests
 
