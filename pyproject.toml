@@ -29,7 +29,7 @@ classifiers = [
 
 dependencies = [
     # pinned: reproducible installs of the header parser this tool renames from
-    "ap-common @ git+https://github.com/jewzaam/ap-common.git@31b6719aeba479002b07acb50bf9fd2025eb4e4a",
+    "ap-common @ git+https://github.com/jewzaam/ap-common.git",
 ]
 
 [project.scripts]
